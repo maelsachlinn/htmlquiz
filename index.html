@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML Quiz</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 700px;
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+      margin: 20px;
+    }
+
+    .start-screen, .quiz-screen, .results-screen {
+      display: none;
+    }
+
+    .start-screen.active, .quiz-screen.active, .results-screen.active {
+      display: block;
+    }
+
+    h1 {
+      color: #333;
+      text-align: center;
+      margin: 0 0 10px 0;
+      font-size: 36px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 18px;
+    }
+
+    .question-counter {
+      text-align: center;
+      color: #667eea;
+      font-weight: bold;
+      margin-bottom: 20px;
+      font-size: 16px;
+    }
+
+    .question {
+      font-size: 22px;
+      color: #333;
+      margin-bottom: 25px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option {
+      background: #f8f9fa;
+      border: 2px solid #e9ecef;
+      border-radius: 12px;
+      padding: 16px 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 16px;
+      color: #333;
+    }
+
+    .option:hover {
+      background: #e9ecef;
+      border-color: #667eea;
+      transform: translateX(5px);
+    }
+
+    .option.selected {
+      background: #667eea;
+      color: white;
+      border-color: #667eea;
+    }
+
+    .option.correct {
+      background: #51cf66;
+      color: white;
+      border-color: #51cf66;
+    }
+
+    .option.incorrect {
+      background: #ff6b6b;
+      color: white;
+      border-color: #ff6b6b;
+    }
+
+    .option.disabled {
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    .btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 16px 32px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: block;
+      margin: 30px auto 0;
+      min-width: 200px;
+    }
+
+    .btn:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:disabled {
+      background: #adb5bd;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .results-screen h2 {
+      color: #333;
+      text-align: center;
+      font-size: 32px;
+      margin-bottom: 20px;
+    }
+
+    .score {
+      text-align: center;
+      font-size: 64px;
+      font-weight: bold;
+      color: #667eea;
+      margin: 30px 0;
+    }
+
+    .score-message {
+      text-align: center;
+      font-size: 20px;
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e9ecef;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      transition: width 0.3s ease;
+      border-radius: 10px;
+    }
+
+    .feedback {
+      text-align: center;
+      margin-top: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      min-height: 24px;
+    }
+
+    .feedback.correct {
+      color: #51cf66;
+    }
+
+    .feedback.incorrect {
+      color: #ff6b6b;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <main class="container">
+   <div class="start-screen active">
+    <h1 id="quiz-title">HTML Knowledge Quiz</h1>
+    <p class="subtitle" id="quiz-subtitle">Test your HTML skills with 10 questions!</p><button class="btn" id="start-btn">Start Quiz</button>
+   </div>
+   <div class="quiz-screen">
+    <div class="progress-bar">
+     <div class="progress-fill" id="progress"></div>
+    </div>
+    <div class="question-counter" id="counter">
+     Question 1 of 10
+    </div>
+    <div class="question" id="question"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div><button class="btn" id="next-btn" disabled>Next Question</button>
+   </div>
+   <div class="results-screen">
+    <h2 id="results-title">Quiz Complete!</h2>
+    <div class="score" id="score"></div>
+    <p class="score-message" id="score-message"></p><button class="btn" id="retry-btn">Try Again</button>
+   </div>
+  </main>
+  <script>
+    const defaultConfig = {
+      quiz_title: "HTML Knowledge Quiz",
+      quiz_subtitle: "Test your HTML skills with 10 questions!",
+      start_button_text: "Start Quiz",
+      results_title: "Quiz Complete!",
+      retry_button_text: "Try Again",
+      background_color: "#667eea",
+      surface_color: "#ffffff",
+      text_color: "#333333",
+      primary_action_color: "#667eea",
+      secondary_action_color: "#51cf66",
+      font_family: "Segoe UI",
+      font_size: 16
+    };
+
+    const quizData = [
+      {
+        question: "What does HTML stand for?",
+        options: ["Hyper Text Markup Language", "High Tech Modern Language", "Home Tool Markup Language", "Hyperlinks and Text Markup Language"],
+        correct: 0
+      },
+      {
+        question: "Which HTML tag is used to define an internal style sheet?",
+        options: ["<css>", "<script>", "<style>", "<link>"],
+        correct: 2
+      },
+      {
+        question: "Which HTML element is used for the largest heading?",
+        options: ["<heading>", "<h6>", "<head>", "<h1>"],
+        correct: 3
+      },
+      {
+        question: "What is the correct HTML element for inserting a line break?",
+        options: ["<break>", "<lb>", "<br>", "<newline>"],
+        correct: 2
+      },
+      {
+        question: "Which attribute is used to provide a unique identifier for an HTML element?",
+        options: ["class", "id", "name", "key"],
+        correct: 1
+      },
+      {
+        question: "What is the correct HTML for creating a hyperlink?",
+        options: ["<a url='http://example.com'>Link</a>", "<a href='http://example.com'>Link</a>", "<link>http://example.com</link>", "<a>http://example.com</a>"],
+        correct: 1
+      },
+      {
+        question: "Which HTML element defines the title of a document?",
+        options: ["<meta>", "<head>", "<title>", "<header>"],
+        correct: 2
+      },
+      {
+        question: "Which HTML element is used to define an unordered list?",
+        options: ["<ol>", "<ul>", "<list>", "<li>"],
+        correct: 1
+      },
+      {
+        question: "Which HTML attribute specifies an alternate text for an image?",
+        options: ["title", "alt", "src", "longdesc"],
+        correct: 1
+      },
+      {
+        question: "Which HTML tag is used to define a table row?",
+        options: ["<table>", "<td>", "<tr>", "<th>"],
+        correct: 2
+      }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let selectedAnswer = null;
+
+    const startScreen = document.querySelector('.start-screen');
+    const quizScreen = document.querySelector('.quiz-screen');
+    const resultsScreen = document.querySelector('.results-screen');
+    const startBtn = document.getElementById('start-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const retryBtn = document.getElementById('retry-btn');
+
+    function showQuestion() {
+      const data = quizData[currentQuestion];
+      document.getElementById('question').textContent = data.question;
+      document.getElementById('counter').textContent = `Question ${currentQuestion + 1} of ${quizData.length}`;
+      document.getElementById('progress').style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('feedback').className = 'feedback';
+
+      const optionsContainer = document.getElementById('options');
+      optionsContainer.innerHTML = '';
+
+      data.options.forEach((option, index) => {
+        const optionDiv = document.createElement('div');
+        optionDiv.className = 'option';
+        optionDiv.textContent = option;
+        optionDiv.addEventListener('click', () => selectAnswer(index));
+        optionsContainer.appendChild(optionDiv);
+      });
+
+      selectedAnswer = null;
+      nextBtn.disabled = true;
+    }
+
+    function selectAnswer(index) {
+      if (selectedAnswer !== null) return;
+
+      selectedAnswer = index;
+      const options = document.querySelectorAll('.option');
+      const correctAnswer = quizData[currentQuestion].correct;
+
+      options.forEach((option, i) => {
+        option.classList.add('disabled');
+        if (i === correctAnswer) {
+          option.classList.add('correct');
+        } else if (i === selectedAnswer) {
+          option.classList.add('incorrect');
+        }
+      });
+
+      const feedbackEl = document.getElementById('feedback');
+      if (selectedAnswer === correctAnswer) {
+        score++;
+        feedbackEl.textContent = '✓ Correct!';
+        feedbackEl.className = 'feedback correct';
+      } else {
+        feedbackEl.textContent = '✗ Incorrect';
+        feedbackEl.className = 'feedback incorrect';
+      }
+
+      nextBtn.disabled = false;
+    }
+
+    function showResults() {
+      quizScreen.classList.remove('active');
+      resultsScreen.classList.add('active');
+
+      const percentage = Math.round((score / quizData.length) * 100);
+      document.getElementById('score').textContent = `${score}/${quizData.length}`;
+
+      let message = '';
+      if (percentage >= 90) {
+        message = '🎉 Outstanding! You\'re an HTML expert!';
+      } else if (percentage >= 70) {
+        message = '👏 Great job! You know your HTML well!';
+      } else if (percentage >= 50) {
+        message = '👍 Good effort! Keep learning!';
+      } else {
+        message = '📚 Keep practicing! You\'ll get better!';
+      }
+
+      document.getElementById('score-message').textContent = message;
+    }
+
+    startBtn.addEventListener('click', () => {
+      startScreen.classList.remove('active');
+      quizScreen.classList.add('active');
+      currentQuestion = 0;
+      score = 0;
+      showQuestion();
+    });
+
+    nextBtn.addEventListener('click', () => {
+      currentQuestion++;
+      if (currentQuestion < quizData.length) {
+        showQuestion();
+      } else {
+        showResults();
+      }
+    });
+
+    retryBtn.addEventListener('click', () => {
+      resultsScreen.classList.remove('active');
+      startScreen.classList.add('active');
+      currentQuestion = 0;
+      score = 0;
+    });
+
+    async function onConfigChange(config) {
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'Segoe UI, Tahoma, Geneva, Verdana, sans-serif';
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryActionColor = config.primary_action_color || defaultConfig.primary_action_color;
+
+      document.body.style.background = `linear-gradient(135deg, ${backgroundColor} 0%, #764ba2 100%)`;
+
+      document.querySelector('.container').style.background = surfaceColor;
+
+      const allText = document.querySelectorAll('h1, h2, .subtitle, .question, .option, .btn, .question-counter, .score-message, .feedback');
+      allText.forEach(el => {
+        el.style.fontFamily = `${customFont}, ${baseFontStack}`;
+        el.style.color = textColor;
+      });
+
+      document.querySelector('h1').style.fontSize = `${baseSize * 2.25}px`;
+      document.querySelector('.subtitle').style.fontSize = `${baseSize * 1.125}px`;
+      document.querySelector('.question').style.fontSize = `${baseSize * 1.375}px`;
+      document.querySelectorAll('.option').forEach(el => el.style.fontSize = `${baseSize}px`);
+      document.querySelectorAll('.btn').forEach(el => el.style.fontSize = `${baseSize * 1.125}px`);
+      document.querySelector('.question-counter').style.fontSize = `${baseSize}px`;
+      document.querySelector('.score-message').style.fontSize = `${baseSize * 1.25}px`;
+
+      document.querySelectorAll('.btn').forEach(btn => {
+        btn.style.background = primaryActionColor;
+      });
+
+      document.querySelector('.question-counter').style.color = primaryActionColor;
+      document.querySelector('.score').style.color = primaryActionColor;
+      document.querySelector('.progress-fill').style.background = `linear-gradient(90deg, ${primaryActionColor} 0%, #764ba2 100%)`;
+
+      document.getElementById('quiz-title').textContent = config.quiz_title || defaultConfig.quiz_title;
+      document.getElementById('quiz-subtitle').textContent = config.quiz_subtitle || defaultConfig.quiz_subtitle;
+      document.getElementById('start-btn').textContent = config.start_button_text || defaultConfig.start_button_text;
+      document.getElementById('results-title').textContent = config.results_title || defaultConfig.results_title;
+      document.getElementById('retry-btn').textContent = config.retry_button_text || defaultConfig.retry_button_text;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => {
+                config.primary_action_color = value;
+                window.elementSdk.setConfig({ primary_action_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["quiz_title", config.quiz_title || defaultConfig.quiz_title],
+          ["quiz_subtitle", config.quiz_subtitle || defaultConfig.quiz_subtitle],
+          ["start_button_text", config.start_button_text || defaultConfig.start_button_text],
+          ["results_title", config.results_title || defaultConfig.results_title],
+          ["retry_button_text", config.retry_button_text || defaultConfig.retry_button_text]
+        ])
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99d79be5602ab12f',t:'MTc2Mjk2NzA3MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
